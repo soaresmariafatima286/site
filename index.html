@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard Data Iklim</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100dvh;
+        overflow: hidden;
+        font-family: system-ui, sans-serif;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+        height: 100dvh;
+        overflow: hidden;
+      }
+      aside {
+        padding: 22px 16px;
+        background: #0f172a;
+        color: white;
+        overflow: hidden;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+      .description {
+        color: #cbd5e1;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      nav {
+        display: grid;
+        gap: 10px;
+        margin-top: 24px;
+      }
+      button {
+        width: 100%;
+        padding: 13px;
+        border: 1px solid #475569;
+        border-radius: 9px;
+        background: #1e293b;
+        color: white;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #334155;
+      }
+      button[aria-pressed="true"] {
+        background: #0369a1;
+        border-color: #38bdf8;
+      }
+      button:focus-visible {
+        outline: 3px solid #38bdf8;
+      }
+      main {
+        display: grid;
+        grid-template-rows: 50dvh 50dvh;
+        min-width: 0;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      #map-pane {
+        display: flex;
+        flex-direction: column;
+        height: 50dvh;
+        min-height: 0;
+        overflow: hidden;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex: none;
+        padding: 8px 16px;
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+      #source {
+        margin: 0;
+        font-size: 12px;
+        color: #64748b;
+      }
+      #viewer {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: white;
+      }
+      iframe[hidden] {
+        display: none;
+      }
+      #charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        align-items: stretch;
+        height: 50dvh;
+        min-height: 0;
+        overflow: hidden;
+        padding: 8px;
+      }
+      .chart-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 8px 10px 6px;
+      }
+      .chart-card h3 {
+        flex: none;
+        margin: 0 0 2px;
+        font-size: 14px;
+      }
+      .chart-note {
+        flex: none;
+        margin: 0 0 4px;
+        color: #64748b;
+        font-size: 12px;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .chart-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      @media (max-width: 760px) {
+        .layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto minmax(0, 1fr);
+          height: 100dvh;
+          overflow: hidden;
+        }
+        aside {
+          padding: 10px 12px;
+          overflow: hidden;
+        }
+        h1 {
+          font-size: 19px;
+        }
+        .description {
+          margin: 4px 0;
+        }
+        nav {
+          display: flex;
+          overflow: hidden;
+          margin-top: 8px;
+          gap: 8px;
+        }
+        button {
+          width: auto;
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        main {
+          height: 100%;
+          min-height: 0;
+          grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        #map-pane,
+        #charts {
+          height: 100%;
+        }
+        header {
+          padding: 6px 10px;
+        }
+        #charts {
+          gap: 6px;
+          padding: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside>
+        <h1>Dashboard Data Iklim</h1>
+        <p class="description">
+          Pilih peta untuk menjelajahi data.<br />
+          Koneksi internet diperlukan untuk basemap.
+        </p>
+        <nav id="navigation" aria-label="Pilihan peta"></nav>
+      </aside>
+      <main>
+        <section id="map-pane">
+          <header>
+            <h2 id="map-title">Memuat peta…</h2>
+            <div id="source"></div>
+          </header>
+          <div id="viewer"></div>
+        </section>
+        <div id="charts"></div>
+      </main>
+    </div>
+
+    <script id="map-data" type="application/json">
+      [{"title": "Grid Suhu Tmx", "src": "grid_suhu_tmx.html", "charts": [{"title": "Jumlah sel per kelas suhu", "note": "Satu batang = jumlah sel grid 0,25°. Sel tidak dihitung sebagai kecamatan.", "indexAxis": "y", "unit": "sel", "decimals": 0, "axisTitle": "Jumlah sel", "labels": ["\u003c 1.6", "1.6 - 1.9", "1.9 - 2.2", "2.2 - 2.5", "2.5 - 2.8", "2.8 - 3.1", "3.1 - 3.4", "3.4 - 3.7", "> 3.7"], "datasets": [{"label": "Sel", "data": [13, 56, 236, 508, 985, 942, 584, 297, 109], "backgroundColor": ["#FDF3E7", "#F0BA99", "#E89571", "#D4775B", "#C25B40", "#B04229", "#9C2E1C", "#85160A", "#C80000"]}]}, {"title": "Rata-rata perubahan suhu per provinsi", "note": "Rata-rata TMX pada sel grid di tiap provinsi, dari yang tertinggi. Warna adalah kelas legenda nilai rata-rata itu.", "indexAxis": "y", "unit": "°C", "decimals": 2, "axisTitle": "Rata-rata TMX (°C)", "labels": ["Kalimantan Tengah", "Gorontalo", "Jawa Tengah", "Papua Pegunungan", "Nusa Tenggara Barat", "Kalimantan Utara", "Daerah Istimewa Yogyakarta", "Jawa Timur", "Papua Tengah", "Papua Selatan", "Nusa Tenggara Timur", "Sulawesi Utara", "Bali", "Kalimantan Barat", "Kalimantan Timur", "Sumatera Selatan", "Sulawesi Tengah", "Maluku Utara", "Jambi", "Bengkulu", "Riau", "Papua", "Sulawesi Tenggara", "Kepulauan Bangka Belitung", "Jawa Barat", "Maluku", "Kalimantan Selatan", "Papua Barat", "Sulawesi Selatan", "Lampung", "Kepulauan Riau", "Sumatera Barat", "Sumatera Utara", "Papua Barat Daya", "Sulawesi Barat", "Banten", "Daerah Khusus Ibukota Jakarta", "Aceh"], "datasets": [{"label": "Rata-rata TMX", "data": [3.41, 3.4, 3.32, 3.31, 3.22, 3.2, 3.19, 3.14, 3.09, 3.07, 3.05, 3.04, 2.97, 2.96, 2.95, 2.91, 2.88, 2.85, 2.85, 2.78, 2.77, 2.73, 2.72, 2.69, 2.67, 2.66, 2.59, 2.56, 2.56, 2.46, 2.43, 2.42, 2.37, 2.33, 2.29, 2.18, 2.15, 2.14], "backgroundColor": ["#85160A", "#85160A", "#9C2E1C", "#9C2E1C", "#9C2E1C", "#9C2E1C", "#9C2E1C", "#9C2E1C", "#B04229", "#B04229", "#B04229", "#B04229", "#B04229", "#B04229", "#B04229", "#B04229", "#B04229", "#B04229", "#B04229", "#C25B40", "#C25B40", "#C25B40", "#C25B40", "#C25B40", "#C25B40", "#C25B40", "#C25B40", "#C25B40", "#C25B40", "#D4775B", "#D4775B", "#D4775B", "#D4775B", "#D4775B", "#D4775B", "#E89571", "#E89571", "#E89571"]}]}]}, {"title": "Hth Titik", "src": "hth_titik.html", "charts": [{"title": "Jumlah stasiun per kelas", "note": "Setiap batang menghitung titik pengamatan. Warna mengikuti legenda peta.", "indexAxis": "y", "unit": "stasiun", "decimals": 0, "axisTitle": "Jumlah stasiun", "labels": ["Masih ada hujan s/d updating", "1 - 5", "6 - 10", "11 - 20", "21 - 30", "31 - 60", "> 60"], "datasets": [{"label": "Stasiun", "data": [1030, 1189, 79, 8, 15, 19, 160], "backgroundColor": ["#137B13", "#7BEA7B", "#E5E538", "#D67A26", "#593313", "#E89CAE", "#FF0000"]}]}, {"title": "10 provinsi dengan stasiun ≥ 21 hari", "note": "Hanya kelas 21–30, 31–60, dan > 60 hari tanpa hujan.", "indexAxis": "y", "stacked": true, "unit": "stasiun", "decimals": 0, "axisTitle": "Stasiun", "labels": ["Jawa Timur", "Jawa Tengah", "Gorontalo", "Sulawesi Selatan", "Sulawesi Tenggara", "Sulawesi Tengah", "Nusa Tenggara Barat", "Sulawesi Utara", "Nusa Tenggara Timur", "Daerah Istimewa Yogyakarta"], "datasets": [{"label": "21 - 30", "data": [0, 5, 0, 0, 1, 3, 1, 2, 0, 0], "backgroundColor": "#593313"}, {"label": "31 - 60", "data": [3, 0, 0, 3, 4, 3, 2, 2, 0, 0], "backgroundColor": "#E89CAE"}, {"label": "> 60", "data": [43, 20, 21, 18, 12, 7, 10, 8, 7, 4], "backgroundColor": "#FF0000"}]}]}, {"title": "Pdkm Kecamatan", "src": "pdkm_kecamatan.html", "charts": [{"title": "Jumlah kecamatan per status", "note": "Setiap batang menghitung kecamatan, bukan luas wilayah.", "indexAxis": "y", "unit": "kecamatan", "decimals": 0, "axisTitle": "Jumlah kecamatan", "labels": ["Tidak Ada Peringatan", "Waspada", "Siaga", "Awas"], "datasets": [{"label": "Kecamatan", "data": [6962, 126, 75, 119], "backgroundColor": ["#008000", "#FFFF00", "#FFA500", "#FF0000"]}]}, {"title": "10 provinsi dengan kecamatan berstatus peringatan", "note": "Waspada, Siaga, dan Awas. Status Tidak Ada Peringatan tidak dihitung di sini.", "indexAxis": "y", "stacked": true, "unit": "kecamatan", "decimals": 0, "axisTitle": "Kecamatan", "labels": ["Sulawesi Utara", "Kalimantan Selatan", "Nusa Tenggara Timur", "Daerah Istimewa Yogyakarta", "Kalimantan Timur", "Papua Selatan", "Maluku", "Sulawesi Selatan", "Jawa Timur", "Sulawesi Tenggara"], "datasets": [{"label": "Waspada", "data": [13, 45, 0, 35, 30, 0, 2, 0, 0, 0], "backgroundColor": "#FFFF00"}, {"label": "Siaga", "data": [68, 0, 1, 0, 0, 0, 3, 0, 0, 1], "backgroundColor": "#FFA500"}, {"label": "Awas", "data": [0, 0, 42, 0, 0, 22, 12, 13, 13, 10], "backgroundColor": "#FF0000"}]}]}, {"title": "Poligon Curah Hujan", "src": "poligon_curah_hujan.html", "charts": [{"title": "Luas per kelas perubahan curah hujan", "note": "Luas pada proyeksi equal-area (km²), bukan jumlah poligon.", "indexAxis": "y", "unit": "km²", "decimals": 1, "axisTitle": "Luas (km²)", "labels": ["\u003c (-20)", "(-20) - (-15)", "(-15) - (-10)", "(-10) - (-5)", "(-5) - 0", "0 - 5", "5 - 10", "10 - 15", "15 - 20", "> 20"], "datasets": [{"label": "Luas", "data": [0.0, 0.0, 0.0, 151.1, 128963.5, 1517203.2, 201162.7, 0.0, 0.0, 0.0], "backgroundColor": ["#2B0B00", "#8B3A0E", "#D95E00", "#ECA100", "#E8E517", "#D8F86E", "#A8F572", "#89C978", "#2E8B38", "#0D4212"]}]}, {"title": "Bagian luas menurun dan meningkat per provinsi", "note": "Menurun = kelas di bawah 0%. Tetap atau meningkat = kelas 0% ke atas. Diurutkan dari bagian menurun yang terbesar.", "indexAxis": "y", "stacked": true, "percent": true, "unit": "%", "decimals": 1, "axisTitle": "Bagian luas", "labels": ["Daerah Khusus Ibukota Jakarta", "Banten", "Bengkulu", "Jawa Barat", "Lampung", "Kepulauan Riau", "Sumatera Selatan", "Sumatera Barat", "Jawa Tengah", "Bali", "Kepulauan Bangka Belitung", "Nusa Tenggara Timur", "Jawa Timur", "Nusa Tenggara Barat", "Daerah Istimewa Yogyakarta", "Sumatera Utara", "Sulawesi Selatan", "Kalimantan Selatan", "Jambi", "Maluku", "Sulawesi Tenggara", "Aceh", "Maluku Utara", "Kalimantan Timur", "Kalimantan Utara", "Kalimantan Tengah", "Kalimantan Barat", "Gorontalo", "Papua Barat", "Papua", "Riau", "Papua Tengah", "Papua Selatan", "Papua Pegunungan", "Papua Barat Daya", "Sulawesi Barat", "Sulawesi Tengah", "Sulawesi Utara"], "datasets": [{"label": "Menurun (\u003c 0%)", "data": [100.0, 100.0, 99.7, 78.9, 56.2, 28.8, 22.4, 22.0, 16.5, 13.5, 12.7, 12.1, 5.6, 4.7, 4.3, 3.3, 2.4, 1.7, 1.5, 0.4, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "backgroundColor": "#D95E00"}, {"label": "Tetap atau meningkat (≥ 0%)", "data": [0.0, 0.0, 0.3, 21.1, 43.8, 71.2, 77.6, 78.0, 83.5, 86.5, 87.3, 87.9, 94.4, 95.3, 95.7, 96.7, 97.6, 98.3, 98.5, 99.6, 99.8, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0], "backgroundColor": "#2E8B38"}]}]}]
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script>
+      const maps = JSON.parse(document.getElementById("map-data").textContent);
+      const navigation = document.getElementById("navigation");
+      const viewer = document.getElementById("viewer");
+      const frames = new Map();
+      const buttons = [];
+
+      function showMap(index) {
+        if (!Number.isInteger(index) || index < 0 || index >= maps.length) {
+          index = 0;
+        }
+
+        // Muat setiap peta hanya saat pertama kali dipilih.
+        // Iframe dipertahankan agar zoom dan posisi peta tidak hilang.
+        if (!frames.has(index)) {
+          const frame = document.createElement("iframe");
+          frame.title = maps[index].title;
+          frame.hidden = true;
+          frame.src = maps[index].src;
+          viewer.appendChild(frame);
+          frames.set(index, frame);
+        }
+
+        frames.forEach((frame, key) => {
+          frame.hidden = key !== index;
+        });
+        buttons.forEach((button, key) => {
+          button.setAttribute("aria-pressed", String(key === index));
+        });
+
+        document.getElementById("map-title").textContent = maps[index].title;
+        document.getElementById("source").textContent = maps[index].src;
+        document.title = maps[index].title + " | Dashboard Data Iklim";
+
+        // Bantu Leaflet menyesuaikan ukuran setelah iframe ditampilkan kembali.
+        const frame = frames.get(index);
+        requestAnimationFrame(() => {
+          try {
+            frame.contentWindow.dispatchEvent(new Event("resize"));
+          } catch (error) {
+            // Akses lintas-origin (mis. dibuka via file://) boleh diabaikan.
+          }
+        });
+
+        renderCharts(index);
+      }
+
+      const chartInstances = [];
+
+      function formatNilai(nilai, spec) {
+        const desimal = Number.isInteger(spec.decimals) ? spec.decimals : 0;
+        if (spec.percent) {
+          return nilai.toLocaleString("id-ID", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }) + "%";
+        }
+        const angka = nilai.toLocaleString("id-ID", {
+          minimumFractionDigits: desimal,
+          maximumFractionDigits: desimal,
+        });
+        return spec.unit ? angka + " " + spec.unit : angka;
+      }
+
+      function pecahLabel(label) {
+        const teks = String(label);
+        if (teks.length <= 18) {
+          return teks;
+        }
+        const potong = teks.lastIndexOf(" ", 18);
+        const di = potong > 6 ? potong : 18;
+        return [teks.slice(0, di), teks.slice(di).trim()];
+      }
+
+      function renderCharts(index) {
+        const panel = document.getElementById("charts");
+        chartInstances.forEach((chart) => chart.destroy());
+        chartInstances.length = 0;
+        panel.replaceChildren();
+
+        const specs = maps[index].charts || [];
+        if (!specs.length) {
+          return;
+        }
+        if (typeof Chart === "undefined") {
+          const note = document.createElement("p");
+          note.className = "chart-note";
+          note.textContent = "Grafik membutuhkan koneksi internet untuk memuat Chart.js.";
+          panel.appendChild(note);
+          return;
+        }
+
+        specs.forEach((spec) => {
+          const card = document.createElement("section");
+          card.className = "chart-card";
+          const heading = document.createElement("h3");
+          heading.textContent = spec.title;
+          const note = document.createElement("p");
+          note.className = "chart-note";
+          note.textContent = spec.note || "";
+          note.title = spec.note || "";
+          card.append(heading, note);
+
+          if (!spec.labels || !spec.labels.length) {
+            panel.appendChild(card);
+            return;
+          }
+
+          const wrap = document.createElement("div");
+          wrap.className = "chart-wrap";
+          const canvas = document.createElement("canvas");
+          canvas.setAttribute("role", "img");
+          canvas.setAttribute("aria-label", spec.title);
+          wrap.appendChild(canvas);
+          card.appendChild(wrap);
+          panel.appendChild(card);
+
+          const horizontal = spec.indexAxis === "y";
+          const ukuranTeks = spec.labels.length > 24 ? 8 : spec.labels.length > 14 ? 9 : 11;
+          const valueAxis = horizontal ? "x" : "y";
+          const categoryAxis = horizontal ? "y" : "x";
+          const stacked = Boolean(spec.stacked);
+          const scales = {};
+          scales[categoryAxis] = {
+            stacked,
+            ticks: {
+              font: { size: ukuranTeks },
+              autoSkip: true,
+              autoSkipPadding: 4,
+              padding: 0,
+              maxRotation: horizontal ? 0 : 40,
+              minRotation: 0,
+              callback(value) {
+                const label = this.getLabelForValue(value);
+                return horizontal ? pecahLabel(label) : label;
+              },
+            },
+            afterFit(scale) {
+              if (!horizontal) {
+                return;
+              }
+              const ctx = scale.ctx;
+              ctx.save();
+              ctx.font = ukuranTeks + "px system-ui, sans-serif";
+              let needed = 0;
+              for (const label of spec.labels) {
+                const baris = pecahLabel(label);
+                const daftar = Array.isArray(baris) ? baris : [baris];
+                for (const teks of daftar) {
+                  needed = Math.max(needed, ctx.measureText(teks).width);
+                }
+              }
+              ctx.restore();
+              const batas = Math.floor(scale.chart.width * 0.72);
+              scale.width = Math.min(batas, Math.ceil(needed + 16));
+            },
+          };
+          scales[valueAxis] = {
+            stacked,
+            beginAtZero: true,
+            max: spec.percent ? 100 : undefined,
+            position: horizontal && spec.labels.length > 12 ? "top" : "bottom",
+            title: {
+              display: Boolean(spec.axisTitle) && !(horizontal && spec.labels.length > 12),
+              text: spec.axisTitle || "",
+              font: { size: 11 },
+            },
+            ticks: {
+              font: { size: 11 },
+              maxTicksLimit: 6,
+              callback(value) {
+                if (spec.percent) {
+                  return value + "%";
+                }
+                const angka = Number(value);
+                if (Math.abs(angka) >= 1000000) {
+                  return (angka / 1000000).toLocaleString("id-ID", {
+                    maximumFractionDigits: 1,
+                  }) + " juta";
+                }
+                return angka.toLocaleString("id-ID");
+              },
+            },
+          };
+
+          const chart = new Chart(canvas, {
+            type: "bar",
+            data: {
+              labels: spec.labels,
+              datasets: spec.datasets.map((ds) => ({
+                label: ds.label,
+                data: ds.data,
+                backgroundColor: ds.backgroundColor,
+                borderColor: "rgba(15, 23, 42, 0.35)",
+                borderWidth: 1,
+                maxBarThickness: 26,
+              })),
+            },
+            options: {
+              indexAxis: spec.indexAxis || "x",
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: spec.datasets.length > 1,
+                  position: "bottom",
+                  labels: { boxWidth: 12, font: { size: 11 } },
+                },
+                tooltip: {
+                  callbacks: {
+                    label(ctx) {
+                      const raw = horizontal ? ctx.parsed.x : ctx.parsed.y;
+                      return ctx.dataset.label + ": " + formatNilai(raw, spec);
+                    },
+                  },
+                },
+              },
+              scales,
+            },
+          });
+          chartInstances.push(chart);
+        });
+      }
+
+      maps.forEach((map, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = map.title;
+        button.addEventListener("click", () => {
+          location.hash = encodeURI(map.src);
+        });
+        navigation.appendChild(button);
+        buttons.push(button);
+      });
+
+      function showFromHash() {
+        const src = decodeURIComponent(location.hash.slice(1));
+        showMap(maps.findIndex((map) => map.src === src));
+      }
+
+      window.addEventListener("hashchange", showFromHash);
+      showFromHash();
+    </script>
+  </body>
+</html>
